@@ -63,14 +63,29 @@ jobs:
           flutter_dir="$RUNNER_TEMP/flutter"
           git clone --depth 1 --branch 3.35.7 https://github.com/flutter/flutter.git "$flutter_dir"
           test "$(git -C "$flutter_dir" rev-parse HEAD)" = adc901062556672b4138e18a4dc62a4be8f4b3c2
+          # Bootstrap the Dart SDK and Flutter tool before capturing machine output.
+          "$flutter_dir/bin/flutter" --version
+          versions_file="$RUNNER_TEMP/flutter-version.json"
+          "$flutter_dir/bin/flutter" --version --machine > "$versions_file"
+          python3 - "$versions_file" <<'PYTHON'
+          import json
+          import sys
+          from pathlib import Path
+
+          raw = Path(sys.argv[1]).read_text(encoding="utf-8")
+          try:
+              versions = json.loads(raw)
+          except json.JSONDecodeError as error:
+              sys.exit(f"Invalid Flutter version JSON: {error}. Output: {raw[:1000]!r}")
+          if not isinstance(versions, dict):
+              sys.exit(f"Expected a Flutter version JSON object, got {type(versions).__name__}")
+          for field, expected in (("frameworkVersion", "3.35.7"), ("dartSdkVersion", "3.9.2")):
+              actual = versions.get(field)
+              if actual != expected:
+                  sys.exit(f"Unexpected {field}: expected {expected}, got {actual!r}")
+          print("Verified Flutter 3.35.7 and Dart 3.9.2")
+          PYTHON
           echo "$flutter_dir/bin" >> "$GITHUB_PATH"
-          "$flutter_dir/bin/flutter" --version --machine | python3 -c '
-          import json, sys
-          versions = json.load(sys.stdin)
-          print(versions)
-          assert versions["frameworkVersion"] == "3.35.7"
-          assert versions["dartSdkVersion"] == "3.9.2"
-          '
 
       - name: Resolve locked dependencies
         run: flutter pub get --enforce-lockfile
