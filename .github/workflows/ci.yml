@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  flutter-android:
+    name: Flutter Android checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: app
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java and Android SDK
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          "$JAVA_HOME/bin/java" -version
+          sdkmanager "platforms;android-36" "build-tools;35.0.0" "ndk;27.0.12077973"
+
+      - name: Install Flutter 3.35.7
+        run: |
+          flutter_dir="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch 3.35.7 https://github.com/flutter/flutter.git "$flutter_dir"
+          test "$(git -C "$flutter_dir" rev-parse HEAD)" = adc901062556672b4138e18a4dc62a4be8f4b3c2
+          echo "$flutter_dir/bin" >> "$GITHUB_PATH"
+          "$flutter_dir/bin/flutter" --version --machine | python3 -c '
+          import json, sys
+          versions = json.load(sys.stdin)
+          print(versions)
+          assert versions["frameworkVersion"] == "3.35.7"
+          assert versions["dartSdkVersion"] == "3.9.2"
+          '
+
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Analyze
+        run: flutter analyze --no-pub
+
+      - name: Run tests
+        run: flutter test --no-pub
+
+      - name: Build Android debug APK
+        run: flutter build apk --debug --no-pub
