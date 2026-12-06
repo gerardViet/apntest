@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pixii_studio/continuous_meter.dart';
+import 'package:rangefinderlab/continuous_meter.dart';
 
 void main() {
   testWidgets(

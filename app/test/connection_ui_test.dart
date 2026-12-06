@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pixii_studio/main.dart';
+import 'package:rangefinderlab/main.dart';
 
 void main() {
   late Directory documents;
@@ -45,6 +45,11 @@ void main() {
       await tester.pumpWidget(const ProbeApp());
       await tester.tap(find.widgetWithText(FilledButton, 'Connecter'));
       await tester.pumpAndSettle();
+      expect(find.text('RangeFinderLab'), findsOneWidget);
+      expect(
+        tester.widget<MaterialApp>(find.byType(MaterialApp)).title,
+        'RangeFinderLab',
+      );
       final export = find.text('Exporter le résumé');
       await tester.ensureVisible(export);
       await tester.runAsync(() async {
@@ -57,12 +62,17 @@ void main() {
       });
       final file = documents.listSync().whereType<File>().single;
       final content = file.readAsStringSync();
+      final events = const LineSplitter()
+          .convert(content)
+          .map(jsonDecode)
+          .toList();
+      expect(events.map((event) => event['event']), [
+        'connect_pressed',
+        'selection_missing',
+      ]);
       expect(
-        const LineSplitter()
-            .convert(content)
-            .map(jsonDecode)
-            .map((event) => event['event']),
-        ['connect_pressed', 'selection_missing'],
+        events.map((event) => event['app']),
+        everyElement('RangeFinderLab'),
       );
       await tester.ensureVisible(find.text('Copier le résumé'));
       await tester.tap(find.text('Copier le résumé'));

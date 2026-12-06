@@ -6,8 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pixii_studio/main.dart';
-import 'package:pixii_studio/probe.dart';
+import 'package:rangefinderlab/main.dart';
+import 'package:rangefinderlab/probe.dart';
 
 class _Characteristic extends BluetoothCharacteristic {
   _Characteristic(DeviceIdentifier id, this.suffix)

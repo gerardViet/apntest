@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pixii_studio/journal_export.dart';
+import 'package:rangefinderlab/journal_export.dart';
 
 void main() {
   test('shareable summary drops raw payloads and private metadata', () {
@@ -19,7 +19,12 @@ void main() {
       'error': '/private/example',
       'transaction': 'capture',
     });
-    expect(summary, {'event': 'notification', 'elapsed_us': 12, 'length': 4});
+    expect(summary, {
+      'app': 'RangeFinderLab',
+      'event': 'notification',
+      'elapsed_us': 12,
+      'length': 4,
+    });
   });
 
   late Directory directory;

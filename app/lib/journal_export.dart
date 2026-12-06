@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'app_identity.dart';
+
 class JournalExport {
   const JournalExport({
     required this.path,
@@ -18,6 +20,7 @@ String encodeJournal(Iterable<Map<String, Object?>> events) =>
 
 // Keep free text, absolute timestamps and raw or decoded payloads local.
 Map<String, Object?> journalSummary(Map<String, Object?> event) => {
+  'app': appDisplayName,
   for (final field in ['elapsed_us', 'length'])
     if (event[field] is int) field: event[field],
   for (final field in [

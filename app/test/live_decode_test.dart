@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pixii_studio/live_view.dart';
+import 'package:rangefinderlab/live_view.dart';
 
 void main() {
   testWidgets('décode un vrai JPEG et conserve ses dimensions', (tester) async {

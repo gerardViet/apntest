@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 
+import 'app_identity.dart';
 import 'continuous_meter.dart';
 import 'exposure.dart';
 import 'iso_pilot.dart';
@@ -26,7 +27,7 @@ class ProbeApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Pixii Studio',
+    title: appDisplayName,
     theme: ThemeData(colorSchemeSeed: const Color(0xff275c63)),
     home: const ProbeScreen(),
   );
@@ -266,7 +267,7 @@ class _ProbeScreenState extends State<ProbeScreen> with WidgetsBindingObserver {
       final canSend = _probe.canSendCommand;
       final iso = _probe.iso;
       return Scaffold(
-        appBar: AppBar(title: const Text('Pixii Studio')),
+        appBar: AppBar(title: const Text(appDisplayName)),
         body: SafeArea(
           child: CustomScrollView(
             controller: _scroll,

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pixii_studio/shot.dart';
+import 'package:rangefinderlab/shot.dart';
 
 const name = 'P1234567.DNG';
 

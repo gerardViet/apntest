@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pixii_studio/iso_pilot.dart';
-import 'package:pixii_studio/protocol.dart';
+import 'package:rangefinderlab/iso_pilot.dart';
+import 'package:rangefinderlab/protocol.dart';
 
 void main() {
   test(

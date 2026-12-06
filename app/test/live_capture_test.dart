@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pixii_studio/live_capture.dart';
+import 'package:rangefinderlab/live_capture.dart';
 
 class Scenario {
   final events = <String>[];
