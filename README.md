@@ -4,6 +4,10 @@ Pixii Studio is an independent, community-driven camera companion for Pixii came
 
 Pixii Studio is neither affiliated with nor officially endorsed by the camera manufacturer. Developers and owners of any Pixii generation are welcome to contribute compatibility observations, documentation, tests, and ideas for photographic features. [Contributing](CONTRIBUTING.md)
 
+## User guides
+
+[User guide (English)](docs/user-guide.md) · [Guide utilisateur (français)](docs/user-guide-fr.md)
+
 ## Available in 0.1.0
 
 Version **0.1.0** is experimental. The reference setup is **Android with a Pixii Max A3410 running 9.10.16/devel**. The hardware results below come from earlier tests of the prototype on the reference camera. Some sessions had different starting conditions or an unconfirmed firmware build. [Camera compatibility](docs/camera-compatibility.md)
