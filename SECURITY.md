@@ -1,6 +1,6 @@
 # Security
 
-Use Pixii Studio on a trusted LAN. The camera media and Live View transport uses cleartext HTTP and has no transport-level confidentiality. The app validates canonical local IPv4 destinations and rejects redirects on its camera HTTP requests.
+Use APNTest on a trusted LAN. The camera media and Live View transport uses cleartext HTTP and has no transport-level confidentiality. The app validates canonical local IPv4 destinations and rejects redirects on its camera HTTP requests.
 
 The in-app diagnostic panel may display local identifiers and camera data. The clipboard and file export actions produce a summary with relative timing and event metadata. Review that summary before sharing. Keep raw traffic, screenshots, camera files, personal addresses, serial numbers, credentials and full local paths private.
 

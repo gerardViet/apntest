@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rangefinderlab/main.dart';
+import 'package:apntest/main.dart';
 
 void main() {
   late Directory documents;
@@ -45,10 +45,10 @@ void main() {
       await tester.pumpWidget(const ProbeApp());
       await tester.tap(find.widgetWithText(FilledButton, 'Connecter'));
       await tester.pumpAndSettle();
-      expect(find.text('RangeFinderLab'), findsOneWidget);
+      expect(find.text('APNTest'), findsOneWidget);
       expect(
         tester.widget<MaterialApp>(find.byType(MaterialApp)).title,
-        'RangeFinderLab',
+        'APNTest',
       );
       final export = find.text('Exporter le résumé');
       await tester.ensureVisible(export);
@@ -72,7 +72,7 @@ void main() {
       ]);
       expect(
         events.map((event) => event['app']),
-        everyElement('RangeFinderLab'),
+        everyElement('APNTest'),
       );
       await tester.ensureVisible(find.text('Copier le résumé'));
       await tester.tap(find.text('Copier le résumé'));

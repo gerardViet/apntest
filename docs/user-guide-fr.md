@@ -1,8 +1,8 @@
-# Guide utilisateur de Pixii Studio 0.1.0
+# Guide utilisateur d’APNTest 0.1.0
 
 [Read in English](user-guide.md)
 
-Pixii Studio est une application Android indépendante pour les appareils Pixii. Elle permet de régler l’exposition, de cadrer, de déclencher à distance et de télécharger le DNG sur un réseau local. La version 0.1.0 est expérimentale. Pixii Studio n’est ni affilié au constructeur ni approuvé par celui-ci.
+APNTest, anciennement Pixii Studio, est une application Android indépendante pour les appareils Pixii. Elle permet de régler l’exposition, de cadrer, de déclencher à distance et de télécharger le DNG sur un réseau local. La version 0.1.0 est expérimentale. APNTest n’est ni affilié au constructeur ni approuvé par celui-ci.
 
 La configuration de référence associe un **Pixii Max A3410 sous 9.10.16/devel** à un **Motorola Moto G06 sous Android**. Les étapes ci-dessous décrivent ce qui a été observé sur cette configuration. Les autres modèles, les autres versions du logiciel du boîtier et iOS restent à valider. L’interface actuelle est principalement en français. Ce guide reprend les libellés de l’écran.
 
@@ -23,7 +23,7 @@ flutter pub get --enforce-lockfile
 flutter build apk --debug --no-pub
 ```
 
-Sur le téléphone, activez le débogage USB dans les options pour les développeurs. Branchez-le à l’ordinateur avec un câble USB de données, déverrouillez-le et acceptez l’autorisation de débogage pour cet ordinateur. Avec les outils Android platform-tools installés, exécutez les commandes suivantes depuis le même dossier `app/`, puis ouvrez **Pixii Studio** sur le téléphone.
+Sur le téléphone, activez le débogage USB dans les options pour les développeurs. Branchez-le à l’ordinateur avec un câble USB de données, déverrouillez-le et acceptez l’autorisation de débogage pour cet ordinateur. Avec les outils Android platform-tools installés, exécutez les commandes suivantes depuis le même dossier `app/`, puis ouvrez **APNTest** sur le téléphone.
 
 ```sh
 adb devices
@@ -31,6 +31,8 @@ adb install build/app/outputs/flutter-apk/app-debug.apk
 ```
 
 Vérifiez que `adb devices` affiche le téléphone à l’état `device` avant l’installation. [Instructions de compilation Android](https://docs.flutter.dev/deployment/android)
+
+Les quatre premières illustrations ont été réalisées avant le changement de nom et affichent encore l’ancien nom, **Pixii Studio**.
 
 <img src="images/user-guide/01-accueil.png" alt="accueil de Pixii Studio avec Scanner, Connecter et Déconnecter." width="480">
 
@@ -89,7 +91,7 @@ Dans **Prise de vue**, choisissez un délai **Attente photo**, par exemple **Att
 
 ### Déclencher depuis la visée
 
-Pendant le Live View, le bouton **Déclencher** du panneau **Prise de vue** est grisé. Lorsque des images fraîches arrivent en **Normal**, touchez **Déclencher depuis la visée**. Pixii Studio ferme le flux vidéo pour la prise, attend la confirmation et tente de rouvrir le flux dans le temps de session restant. Vérifiez **Dernière photo confirmée**, **Prise et reprise terminées** et **Image récente**. Dans l’essai de référence, le compteur de JPEG a progressé après la réouverture, confirmant l’arrivée de nouvelles images. La visée reprise montre la scène en direct. La photographie prise est enregistrée séparément au format DNG. Si la session est terminée, démarrez manuellement une nouvelle visée. **Annuler la prise en cours** interrompt la séquence de l’application. Une commande de déclenchement déjà envoyée peut encore être exécutée.
+Pendant le Live View, le bouton **Déclencher** du panneau **Prise de vue** est grisé. Lorsque des images fraîches arrivent en **Normal**, touchez **Déclencher depuis la visée**. APNTest ferme le flux vidéo pour la prise, attend la confirmation et tente de rouvrir le flux dans le temps de session restant. Vérifiez **Dernière photo confirmée**, **Prise et reprise terminées** et **Image récente**. Dans l’essai de référence, le compteur de JPEG a progressé après la réouverture, confirmant l’arrivée de nouvelles images. La visée reprise montre la scène en direct. La photographie prise est enregistrée séparément au format DNG. Si la session est terminée, démarrez manuellement une nouvelle visée. **Annuler la prise en cours** interrompt la séquence de l’application. Une commande de déclenchement déjà envoyée peut encore être exécutée.
 
 <img src="images/user-guide/11b-declenchement-live-view.png" alt="le Live View Normal a repris après une prise confirmée et reçoit de nouvelles images." width="480">
 
@@ -97,7 +99,7 @@ Pendant le Live View, le bouton **Déclencher** du panneau **Prise de vue** est 
 
 1. Avec le nouveau nom DNG affiché et HTTP joignable, touchez **Vérifier dans la galerie**. Vérifiez que le résultat affiche le même nom et indique **est présent dans la galerie**. L’application le recherche parmi trois entrées récentes. Cet écran ne permet ni de parcourir les photos ni d’afficher des miniatures.
 2. Arrêtez le Live View s’il est actif, puis touchez **Télécharger le DNG**. **Annuler le téléchargement** est disponible pendant le transfert. Attendez **Téléchargement terminé · taille et en-tête contrôlés**. L’application affiche le nombre d’octets, le chemin et l’empreinte SHA-256. Lors de l’essai de référence, la taille correspondait au total annoncé et les contrôles d’en-tête TIFF/DNG et d’empreinte locale ont réussi. L’ouverture de ce DNG dans un logiciel photographique reste à vérifier.
-3. Le fichier est enregistré dans l’espace privé de Pixii Studio. Cette version ne propose aucun bouton pour partager le DNG ou l’enregistrer dans un dossier de votre choix.
+3. Le fichier est enregistré dans l’espace privé d’APNTest. Cette version ne propose aucun bouton pour partager le DNG ou l’enregistrer dans un dossier de votre choix.
 
 <img src="images/user-guide/12a-verification-galerie.png" alt="le résultat de la vérification confirme la présence du DNG de la dernière prise." width="480">
 

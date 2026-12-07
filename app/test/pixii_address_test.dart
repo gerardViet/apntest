@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rangefinderlab/pixii_address.dart';
+import 'package:apntest/pixii_address.dart';
 
 Map<String, Object> status(String ip) => {
   'status': {'ip_address': ip, 'wpa_state': 'COMPLETED'},

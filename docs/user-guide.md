@@ -1,8 +1,8 @@
-# Pixii Studio 0.1.0 user guide
+# APNTest 0.1.0 user guide
 
 [Lire en français](user-guide-fr.md)
 
-Pixii Studio is an independent camera companion for Android. It lets you adjust exposure settings, frame a shot, release the shutter remotely and download the resulting DNG over a local network. Version 0.1.0 is experimental. Pixii Studio is neither affiliated with nor endorsed by the camera manufacturer.
+APNTest, formerly Pixii Studio, is an independent camera companion for Android. It lets you adjust exposure settings, frame a shot, release the shutter remotely and download the resulting DNG over a local network. Version 0.1.0 is experimental. APNTest is neither affiliated with nor endorsed by the camera manufacturer.
 
 The reference setup is a **Pixii Max A3410 running 9.10.16/devel** with an **Android Motorola Moto G06**. The steps below describe what was observed on that setup. Other Pixii models, firmware versions and iOS remain unverified. The current app interface is mostly in French. This guide uses the labels shown on screen.
 
@@ -23,7 +23,7 @@ flutter pub get --enforce-lockfile
 flutter build apk --debug --no-pub
 ```
 
-On your phone, enable USB debugging in Android developer options. Connect it to the computer with a USB data cable, unlock it and accept the debugging prompt for your computer. With Android platform-tools installed, run the following from the same `app/` directory, then open **Pixii Studio** on the phone:
+On your phone, enable USB debugging in Android developer options. Connect it to the computer with a USB data cable, unlock it and accept the debugging prompt for your computer. With Android platform-tools installed, run the following from the same `app/` directory, then open **APNTest** on the phone:
 
 ```sh
 adb devices
@@ -31,6 +31,8 @@ adb install build/app/outputs/flutter-apk/app-debug.apk
 ```
 
 Check that `adb devices` lists the phone as `device` before installing. [Android build instructions](https://docs.flutter.dev/deployment/android)
+
+The first four illustrations were captured before the rename and still show the former name, **Pixii Studio**.
 
 <img src="images/user-guide/01-accueil.png" alt="Pixii Studio home screen with Scanner, Connecter and Déconnecter." width="480">
 
@@ -89,7 +91,7 @@ In **Prise de vue**, choose an **Attente photo** value, for example **Attente ph
 
 ### Shoot from Live View
 
-While Live View is running, **Déclencher** (Take photo) in **Prise de vue** is disabled. With fresh images in **Normal**, tap **Déclencher depuis la visée** (Take photo from Live View). Pixii Studio closes the video stream for the shot, waits for confirmation and attempts to reopen the stream within the remaining session time. Check **Dernière photo confirmée**, **Prise et reprise terminées** and **Image récente**. In the reference test, the JPEG count increased after reopening, confirming that new frames arrived. The resumed preview shows the live scene. The captured photograph is stored separately as a DNG. If the session has ended, start a new Live View manually. **Annuler la prise en cours** (Cancel current shot) cancels the app’s sequence; a shutter command already sent may still take effect.
+While Live View is running, **Déclencher** (Take photo) in **Prise de vue** is disabled. With fresh images in **Normal**, tap **Déclencher depuis la visée** (Take photo from Live View). APNTest closes the video stream for the shot, waits for confirmation and attempts to reopen the stream within the remaining session time. Check **Dernière photo confirmée**, **Prise et reprise terminées** and **Image récente**. In the reference test, the JPEG count increased after reopening, confirming that new frames arrived. The resumed preview shows the live scene. The captured photograph is stored separately as a DNG. If the session has ended, start a new Live View manually. **Annuler la prise en cours** (Cancel current shot) cancels the app’s sequence; a shutter command already sent may still take effect.
 
 <img src="images/user-guide/11b-declenchement-live-view.png" alt="Normal Live View has resumed after a confirmed shot and is receiving fresh frames." width="480">
 
@@ -97,7 +99,7 @@ While Live View is running, **Déclencher** (Take photo) in **Prise de vue** is 
 
 1. With the new DNG name visible and HTTP working, tap **Vérifier dans la galerie** (Check gallery). Check that the result names the same DNG and says **est présent dans la galerie**. The app looks for the name among three recent entries. This screen does not browse photos or show thumbnails.
 2. Stop Live View if it is active, then tap **Télécharger le DNG** (Download DNG). During transfer, **Annuler le téléchargement** (Cancel download) is available. Wait for **Téléchargement terminé · taille et en-tête contrôlés**. The app shows the byte count, path and SHA-256 fingerprint. The reference download matched the reported transfer size and passed the TIFF/DNG header and local fingerprint checks. Opening that DNG in photo software still needs to be verified.
-3. The file is stored in Pixii Studio’s private app space. This version has no button to share a DNG or save it to a folder you choose.
+3. The file is stored in APNTest’s private app space. This version has no button to share a DNG or save it to a folder you choose.
 
 <img src="images/user-guide/12a-verification-galerie.png" alt="Galerie result confirms that the last shot&#x27;s DNG is present." width="480">
 

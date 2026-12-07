@@ -1,8 +1,10 @@
-# Pixii Studio
+# APNTest
 
-Pixii Studio is an independent, community-driven camera companion for Pixii cameras. It aims to help keep these cameras useful over time by documenting how they communicate and giving owners and developers a shared base for maintaining camera workflows. That same work makes room for new photographic tools, from more flexible remote shooting to exposure assistance and faster DNG workflows.
+**Explore. Control. Capture.**
 
-Pixii Studio is neither affiliated with nor officially endorsed by the camera manufacturer. Developers and owners of any Pixii generation are welcome to contribute compatibility observations, documentation, tests, and ideas for photographic features. [Contributing](CONTRIBUTING.md)
+APNTest, formerly Pixii Studio, is an independent, community-driven camera companion for Pixii cameras. It aims to help keep these cameras useful over time by documenting how they communicate and giving owners and developers a shared base for maintaining camera workflows. That same work makes room for new photographic tools, from more flexible remote shooting to exposure assistance and faster DNG workflows.
+
+APNTest is neither affiliated with nor officially endorsed by the camera manufacturer. Developers and owners of any Pixii generation are welcome to contribute compatibility observations, documentation, tests, and ideas for photographic features. [Contributing](CONTRIBUTING.md)
 
 ## User guides
 

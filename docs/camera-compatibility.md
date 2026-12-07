@@ -1,6 +1,6 @@
 # Camera compatibility
 
-| Camera | Evidence | Status in Pixii Studio |
+| Camera | Evidence | Status in APNTest |
 | --- | --- | --- |
 | Pixii Max A3410 | Android prototype trials, with 9.10.16/devel identified for several sessions including capture and DNG transfer | Reference configuration; individual features have the limits described in these pages |
 | Pixii / Pixii+ A2572 and A2572+ | Static comparison of selected 9.5.6 and 9.7.1 archives; separate external work on A2572+ | App validation pending |

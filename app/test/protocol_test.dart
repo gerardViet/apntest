@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rangefinderlab/protocol.dart';
+import 'package:apntest/protocol.dart';
 
 void main() {
   test('seules les neuf commandes prévues sont exposées', () {

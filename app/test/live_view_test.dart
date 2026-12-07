@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rangefinderlab/probe.dart';
-import 'package:rangefinderlab/live_view.dart';
-import 'package:rangefinderlab/mjpeg_parser.dart';
+import 'package:apntest/probe.dart';
+import 'package:apntest/live_view.dart';
+import 'package:apntest/mjpeg_parser.dart';
 
 const jpeg = [255, 216, 12, 34, 255, 217];
 

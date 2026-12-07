@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rangefinderlab/journal_export.dart';
+import 'package:apntest/journal_export.dart';
 
 void main() {
   test('shareable summary drops raw payloads and private metadata', () {
@@ -20,7 +20,7 @@ void main() {
       'transaction': 'capture',
     });
     expect(summary, {
-      'app': 'RangeFinderLab',
+      'app': 'APNTest',
       'event': 'notification',
       'elapsed_us': 12,
       'length': 4,

@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rangefinderlab/exposure.dart';
-import 'package:rangefinderlab/protocol.dart';
+import 'package:apntest/exposure.dart';
+import 'package:apntest/protocol.dart';
 
 void main() {
   test('les corrections produisent du ASCII canonique suivi de NUL', () {

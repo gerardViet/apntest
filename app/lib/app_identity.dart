@@ -1,1 +1,1 @@
-const appDisplayName = 'RangeFinderLab';
+const appDisplayName = 'APNTest';
