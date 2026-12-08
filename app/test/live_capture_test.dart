@@ -6,6 +6,7 @@ import 'package:apntest/live_capture.dart';
 class Scenario {
   final events = <String>[];
   final stages = <Object?>[];
+  final diagnosticReasons = <Object?>[];
   final closing = Completer<void>();
   final bleIdle = Completer<void>();
   final evidence = Completer<bool>();
@@ -16,6 +17,9 @@ class Scenario {
     now: () => Duration.zero,
     log: (event, fields) {
       if (event == 'live_capture_state') stages.add(fields['stage']);
+      if (fields.containsKey('diagnostic_reason')) {
+        diagnosticReasons.add(fields['diagnostic_reason']);
+      }
     },
     suspendMeter: () => events.add('suspend'),
     closeVideo: () {
@@ -77,6 +81,7 @@ void main() {
       await pending;
       expect(s.flow.stage, LiveCaptureStage.failed);
       expect(s.flow.photoConfirmed, isFalse);
+      expect(s.diagnosticReasons, ['photo_confirmation_incomplete']);
       expect(s.events, [
         'suspend',
         'close',
@@ -139,5 +144,38 @@ void main() {
     await pending;
     expect(s.flow.stage, LiveCaptureStage.finished);
     expect(s.flow.detail, contains('Budget'));
+    expect(s.diagnosticReasons, ['live_budget_exhausted']);
+  });
+
+  test(
+    'diagnostics distinguish HTTP close timeout from BLE drain timeout',
+    () async {
+      final closing = Scenario();
+      final closeRun = closing.flow.run();
+      closing.closing.completeError(TimeoutException('HTTP'));
+      await closeRun;
+      expect(closing.diagnosticReasons, ['http_close_timeout']);
+      expect(closing.events, isNot(contains('capture')));
+
+      final draining = Scenario()..closing.complete();
+      final drainRun = draining.flow.run();
+      await Future<void>.delayed(Duration.zero);
+      draining.bleIdle.completeError(TimeoutException('BLE'));
+      await drainRun;
+      expect(draining.diagnosticReasons, ['ble_queue_timeout']);
+      expect(draining.events, isNot(contains('capture')));
+    },
+  );
+
+  test('HTTP reopen without a new image records a distinct failure', () async {
+    final s = Scenario()
+      ..closing.complete()
+      ..bleIdle.complete()
+      ..evidence.complete(true)
+      ..photoImage.complete(false);
+    await s.flow.run();
+    expect(s.flow.photoConfirmed, isTrue);
+    expect(s.diagnosticReasons, ['first_new_image_missing']);
+    expect(s.events.where((event) => event == 'capture'), hasLength(1));
   });
 }

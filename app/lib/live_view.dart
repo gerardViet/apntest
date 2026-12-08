@@ -242,7 +242,11 @@ class LiveView extends ChangeNotifier {
     return true;
   }
 
+  int _streamGeneration = 0;
+  int get streamGeneration => _streamGeneration;
+
   void _open(String ip) {
+    _streamGeneration++;
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 8)
       ..autoUncompress = false

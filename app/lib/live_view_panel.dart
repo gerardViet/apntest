@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'action_touch_tolerance.dart';
+import 'capture_attempt_button.dart';
 import 'continuous_meter.dart';
 import 'live_view.dart';
 import 'probe.dart';
@@ -70,11 +72,26 @@ class LiveViewPanel extends StatelessWidget {
             Wrap(
               spacing: 8,
               children: [
-                FilledButton.tonal(
-                  onPressed: probe.canCaptureFromLive
-                      ? () => probe.captureFromLive(probe.photoTimeout)
-                      : null,
-                  child: const Text('Déclencher depuis la visée'),
+                ActionTouchTolerance(
+                  child: probe.captureDiagnostics.enabled
+                      ? CaptureAttemptButton(
+                          enabled: probe.canCaptureFromLive,
+                          observe: probe.observeCaptureTouch,
+                          finish: probe.finishCaptureTouch,
+                          trace: probe.recordCaptureTouchDetail,
+                          activate: (attempt, renderedEnabled) =>
+                              probe.captureFromLive(
+                                probe.photoTimeout,
+                                attempt: attempt,
+                                renderedEnabled: renderedEnabled,
+                              ),
+                        )
+                      : FilledButton.tonal(
+                          onPressed: probe.canCaptureFromLive
+                              ? () => probe.captureFromLive(probe.photoTimeout)
+                              : null,
+                          child: const Text('Déclencher depuis la visée'),
+                        ),
                 ),
                 if (probe.liveCapture.busy)
                   OutlinedButton(

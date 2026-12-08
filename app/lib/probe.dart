@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'capture_diagnostics.dart';
 import 'continuous_meter.dart';
 import 'exposure.dart';
 import 'iso_pilot.dart';
@@ -25,6 +26,13 @@ typedef _CommandRequest = ({
 });
 
 class Probe extends ChangeNotifier {
+  Probe({
+    bool diagnosticsEnabled = const bool.fromEnvironment(
+      'APNTEST_CAPTURE_DIAGNOSTICS',
+    ),
+  }) : _diagnosticsEnabled = diagnosticsEnabled;
+
+  final bool _diagnosticsEnabled;
   static const linkTimeout = Duration(seconds: 20);
   static const connectDeadline = Duration(seconds: 25);
   static const scanStopTimeout = Duration(seconds: 5);
@@ -34,6 +42,14 @@ class Probe extends ChangeNotifier {
   static const quietWindow = Duration(milliseconds: 750);
 
   final _clock = Stopwatch()..start();
+  late final captureDiagnostics = CaptureDiagnostics(
+    () => _clock.elapsedMicroseconds,
+    enabled: _diagnosticsEnabled,
+  );
+  String? _liveAttempt;
+  String? _shotAttempt;
+  int? _shotTransaction;
+  int? _bce5At;
   final _log = <Map<String, Object?>>[];
   final _assembler = Bce8Assembler();
   final _values = <int, BluetoothCharacteristic>{};
@@ -103,11 +119,44 @@ class Probe extends ChangeNotifier {
     now: () => _clock.elapsed,
     log: (event, fields) {
       if (fields['stage'] == 'confirmed') lastLivePhoto = shot.name;
+      if (_liveAttempt != null) {
+        captureDiagnostics.record(
+          event,
+          _liveAttempt,
+          transaction: _shotAttempt == _liveAttempt ? _shotTransaction : null,
+          fields: {
+            if (event == 'live_capture_state') ...{
+              'stage': fields['stage'],
+              'issued': fields['issued'],
+              'photo_confirmed': fields['photo_confirmed'],
+              if (fields['diagnostic_reason'] != null)
+                'reason': fields['diagnostic_reason'],
+              if (fields['stage'] == 'draining' || fields['stage'] == 'failed')
+                ..._captureSnapshot(),
+            },
+            if (event == 'live_capture_interruption')
+              'duration_us': fields['duration_us'],
+          },
+        );
+        if (!liveCapture.busy) _liveAttempt = null;
+      }
       _record(event, 'local', null, fields: fields);
     },
     suspendMeter: () => continuous.stop('capture_pause'),
-    closeVideo: () =>
-        live.stop('capture_pause').timeout(const Duration(seconds: 5)),
+    closeVideo: () {
+      final attempt = _liveAttempt;
+      final closing = live.stop('capture_pause');
+      if (attempt != null) {
+        unawaited(
+          closing.then<void>(
+            (_) => captureDiagnostics.record('http_close_completed', attempt),
+            onError: (Object _, StackTrace _) =>
+                captureDiagnostics.record('http_close_failed', attempt),
+          ),
+        );
+      }
+      return closing.timeout(const Duration(seconds: 5));
+    },
     waitIdle: (valid) async {
       final idle = await _awaitCapture(
         valid,
@@ -115,15 +164,34 @@ class Probe extends ChangeNotifier {
         limit: const Duration(seconds: 35),
       );
       if (!idle && valid()) throw TimeoutException('File BLE non libérée');
+      if (idle && _liveAttempt != null) {
+        captureDiagnostics.record(
+          'ble_queue_idle',
+          _liveAttempt,
+          fields: _captureSnapshot(),
+        );
+      }
     },
     take: () {
       if (!_foreground ||
           !canStartContinuous ||
           live.busy ||
           continuous.running) {
+        if (_liveAttempt != null) {
+          captureDiagnostics.record(
+            'capture_gate_rejected',
+            _liveAttempt,
+            fields: {
+              ..._captureSnapshot(),
+              'live_busy': live.busy,
+              'continuous_running': continuous.running,
+              'ble_idle': canStartContinuous,
+            },
+          );
+        }
         return false;
       }
-      _sendCapture(_shotBudget);
+      _sendCapture(_shotBudget, attempt: _liveAttempt);
       return _activeCommand == ProbeCommand.capture;
     },
     confirm: (valid) => _awaitCapture(
@@ -182,12 +250,110 @@ class Probe extends ChangeNotifier {
     return false;
   }
 
-  void captureFromLive(Duration timeout) {
+  Map<String, Object?> _captureSnapshot() => {
+    'blocked_by': [
+      if (!_ready) 'gatt_not_ready',
+      if (!_foreground) 'background',
+      if (!live.streaming) 'not_streaming',
+      if (live.switching) 'switching_mode',
+      if (shot.waiting) 'photo_pending',
+      if (liveCapture.busy) 'capture_busy',
+      if (_dngActive) 'dng_download',
+    ],
+    'gatt_ready': _ready,
+    'foreground': _foreground,
+    'streaming': live.streaming,
+    'switching': live.switching,
+    'shot_waiting': shot.waiting,
+    'live_capture_busy': liveCapture.busy,
+    'dng_active': _dngActive,
+    'http_connected': live.httpConnected,
+    'mode': live.mode.index,
+    'stream_generation': live.streamGeneration,
+    'image_age_us': live.imageAge?.inMicroseconds,
+    'remaining_us': live.remaining.inMicroseconds,
+    'bce5': cameraState,
+    'bce5_seen_us': _bce5At,
+    'queue_depth': _queue.length,
+    'active_transaction': _transaction,
+    'active_command': _activeCommand?.name,
+    'bce6_wait': _waiting,
+    'photo_att': shot.att,
+    'photo_ack': shot.ack,
+    'photo_wait': shot.wait,
+    'photo_name_received': shot.name != null,
+    'bce8_pending': _assembler.pending,
+    'bce8_buffered_bytes': _assembler.bufferedBytes,
+  };
+
+  String? observeCaptureTouch(bool renderedEnabled) {
+    final attempt = captureDiagnostics.newAttempt();
+    if (attempt != null) {
+      captureDiagnostics.record(
+        'touch_down',
+        attempt,
+        fields: {
+          'rendered_enabled': renderedEnabled,
+          'eligible_now': canCaptureFromLive,
+          ..._captureSnapshot(),
+        },
+      );
+    }
+    return attempt;
+  }
+
+  void finishCaptureTouch(String attempt, String outcome) {
+    captureDiagnostics.record(
+      switch (outcome) {
+        'up' => 'touch_up',
+        'cancelled' => 'touch_cancelled',
+        _ => 'touch_without_activation',
+      },
+      attempt,
+      fields: {if (outcome != 'up') 'reason': outcome},
+    );
+  }
+
+  void recordCaptureTouchDetail(
+    String attempt,
+    String event,
+    Map<String, Object?> fields,
+  ) {
+    captureDiagnostics.record(event, attempt, fields: fields);
+  }
+
+  void captureFromLive(
+    Duration timeout, {
+    String? attempt,
+    bool renderedEnabled = true,
+  }) {
     _commandPressed(ProbeCommand.capture.wire);
-    if (!canCaptureFromLive) {
+    final accepted = canCaptureFromLive;
+    if (captureDiagnostics.enabled) {
+      final fromPointer = attempt != null;
+      attempt ??= captureDiagnostics.newAttempt();
+      captureDiagnostics.record(
+        'button_activation',
+        attempt,
+        fields: {
+          'pointer_observed': fromPointer,
+          'rendered_enabled': renderedEnabled,
+        },
+      );
+      captureDiagnostics.record(
+        accepted ? 'request_accepted' : 'request_rejected',
+        attempt,
+        fields: {
+          if (!accepted) 'reason': 'capture_unavailable',
+          ..._captureSnapshot(),
+        },
+      );
+    }
+    if (!accepted) {
       _commandRejected(ProbeCommand.capture.wire, 'capture_unavailable');
       return;
     }
+    _liveAttempt = attempt;
     _pausedAt = _clock.elapsed;
     _videoBudget = live.remaining;
     _previousMode = live.mode;
@@ -221,6 +387,24 @@ class Probe extends ChangeNotifier {
   late final LiveView live = LiveView(
     log: (event, fields) {
       _record(event, 'local', null, fields: fields);
+      if (_liveAttempt != null &&
+          const {
+            'live_view_start',
+            'live_view_http_connected',
+            'live_view_first_image',
+            'live_view_stop',
+            'live_view_error',
+          }.contains(event)) {
+        captureDiagnostics.record(
+          event,
+          _liveAttempt,
+          fields: {
+            'stream_generation': live.streamGeneration,
+            'mode': live.mode.index,
+            if (fields['reason'] != null) 'reason': fields['reason'],
+          },
+        );
+      }
       if (event == 'live_view_first_image' &&
           liveCapture.busy &&
           (liveCapture.stage == LiveCaptureStage.reopening ||
@@ -279,7 +463,9 @@ class Probe extends ChangeNotifier {
     _sendCapture(timeout);
   }
 
-  void _sendCapture(Duration timeout) {
+  void _sendCapture(Duration timeout, {String? attempt}) {
+    _shotAttempt = attempt;
+    _shotTransaction = null;
     photoTimeout = timeout;
     trace(
       'capture_requested',
@@ -359,6 +545,15 @@ class Probe extends ChangeNotifier {
     Map<String, Object?>? json,
     Map<String, Object?> fields = const {},
   }) {
+    if (captureDiagnostics.enabled) {
+      if (characteristic == 5 &&
+          (event == 'value' ||
+              event == 'read_snapshot' ||
+              event == 'bce5_transition')) {
+        _bce5At = _clock.elapsedMicroseconds;
+      }
+      _recordCaptureBle(event, fields);
+    }
     _log.add({
       'timestamp': DateTime.now().toUtc().toIso8601String(),
       'elapsed_us': _clock.elapsedMicroseconds,
@@ -376,6 +571,88 @@ class Probe extends ChangeNotifier {
       ...fields,
     });
     _changed();
+  }
+
+  void _recordCaptureBle(String event, Map<String, Object?> fields) {
+    final attempt = _shotAttempt;
+    if (event == 'bce6') {
+      final kind = fields['kind'];
+      if (attempt != null &&
+          ((_shotTransaction != null && _transaction == _shotTransaction) ||
+              (kind == 'photo' && shot.waiting))) {
+        captureDiagnostics.record(
+          'bce6',
+          attempt,
+          transaction: _shotTransaction,
+          fields: {
+            'signal': kind,
+            if (kind == 'photo')
+              'photo_alias': captureDiagnostics.photoAlias(
+                fields['text'] as String?,
+              ),
+          },
+        );
+      } else if (_liveAttempt != null || _shotAttempt != null) {
+        captureDiagnostics.record(
+          'bce6_unattributed',
+          null,
+          transaction: _transaction,
+          fields: {'signal': kind},
+        );
+      }
+      return;
+    }
+    if (_liveAttempt != null &&
+        (event == 'bce5_transition' || event == 'queue_paused')) {
+      captureDiagnostics.record(
+        event,
+        _liveAttempt,
+        transaction: _transaction,
+        fields: {
+          ..._captureSnapshot(),
+          if (event == 'queue_paused') 'reason': fields['reason'],
+        },
+      );
+    }
+    if (attempt == null) return;
+    if (event == 'write_request' && _activeCommand == ProbeCommand.capture) {
+      _shotTransaction = _transaction;
+    }
+    if (event == 'capture_photo_matched' ||
+        event == 'capture_timeout' ||
+        event == 'capture_aborted' ||
+        event == 'capture_error' ||
+        event == 'capture_disconnected' ||
+        (_shotTransaction != null &&
+            _transaction == _shotTransaction &&
+            const {
+              'write_request',
+              'att_write_response',
+              'application_timeout',
+              'observation_closed',
+              'transaction_error',
+            }.contains(event))) {
+      captureDiagnostics.record(
+        event,
+        attempt,
+        transaction: _shotTransaction,
+        fields: {
+          if (event == 'capture_photo_matched') ...{
+            'photo_alias': captureDiagnostics.photoAlias(shot.name),
+            'photo_delay_us': shot.delay?.inMicroseconds,
+          },
+          if (event == 'observation_closed') 'outcome': fields['outcome'],
+          if (event == 'application_timeout' || event == 'observation_closed')
+            'wait_pending': fields['wait_pending'],
+        },
+      );
+    }
+  }
+
+  Future<JournalExport> exportCaptureDiagnostics() async {
+    final snapshot = captureDiagnostics.snapshot();
+    final directory = await getApplicationDocumentsDirectory();
+    return exportJournal(directory, snapshot, research: true);
   }
 
   String get jsonLines => encodeJournal(_log.map(journalSummary));
@@ -672,6 +949,7 @@ class Probe extends ChangeNotifier {
     _values.clear();
     addresses.reset();
     cameraState = null;
+    _bce5At = null;
     final subscriptions = List.of(_subscriptions);
     _subscriptions.clear();
     status = progress;
@@ -779,6 +1057,8 @@ class Probe extends ChangeNotifier {
     }
     _frameTimer?.cancel();
     _frameTimer = null;
+    final attempt = _liveAttempt;
+    final wasPending = attempt != null && _assembler.pending;
     for (final result in _assembler.add(bytes)) {
       int? readBack;
       switch (result['status']) {
@@ -823,6 +1103,18 @@ class Probe extends ChangeNotifier {
         );
       }
     }
+    if (attempt != null && (wasPending || _assembler.pending)) {
+      captureDiagnostics.record(
+        'bce8_fragment_state',
+        attempt,
+        transaction: _transaction,
+        fields: {
+          'pending_before': wasPending,
+          'pending_after': _assembler.pending,
+          'buffered_bytes': _assembler.bufferedBytes,
+        },
+      );
+    }
     if (_assembler.pending) {
       _frameTimer = Timer(frameDeadline, () => _endPartial('frame_timeout'));
     }
@@ -835,6 +1127,14 @@ class Probe extends ChangeNotifier {
     final buffered = _assembler.bufferedBytes;
     _assembler.discardPartial();
     _invalid++;
+    if (_liveAttempt != null) {
+      captureDiagnostics.record(
+        'bce8_incomplete',
+        _liveAttempt,
+        transaction: _transaction,
+        fields: {'reason': reason, 'buffered_bytes': buffered},
+      );
+    }
     _record(
       'bce8_incomplete',
       'RX',
@@ -991,6 +1291,13 @@ class Probe extends ChangeNotifier {
           }
           if (command == ProbeCommand.capture) {
             shot.begin(_clock.elapsed, photoTimeout);
+          }
+          if (command == ProbeCommand.capture && _shotAttempt != null) {
+            captureDiagnostics.record(
+              'capture_write_invoked',
+              _shotAttempt,
+              transaction: _transaction,
+            );
           }
           final writing = _values[7]!.write(
             fragment,

@@ -49,7 +49,11 @@ class LiveCapture {
   LiveCaptureStage stage = LiveCaptureStage.idle;
   String? detail;
 
-  void _stage(LiveCaptureStage value, {String? reason}) {
+  void _stage(
+    LiveCaptureStage value, {
+    String? reason,
+    String? diagnosticReason,
+  }) {
     stage = value;
     detail = reason;
     log('live_capture_state', {
@@ -57,6 +61,7 @@ class LiveCapture {
       'issued': issued,
       'photo_confirmed': photoConfirmed,
       if (reason != null) 'reason': reason,
+      if (diagnosticReason != null) 'diagnostic_reason': diagnosticReason,
     });
   }
 
@@ -93,7 +98,11 @@ class LiveCapture {
       if (!valid()) return;
       if (!opened) {
         busy = false;
-        _stage(LiveCaptureStage.finished, reason: 'Budget de visée épuisé');
+        _stage(
+          LiveCaptureStage.finished,
+          reason: 'Budget de visée épuisé',
+          diagnosticReason: 'live_budget_exhausted',
+        );
         return;
       }
       _stage(LiveCaptureStage.firstImage);
@@ -109,9 +118,20 @@ class LiveCapture {
       _stage(LiveCaptureStage.finished);
     } catch (error) {
       if (!valid()) return;
+      final code = switch (stage) {
+        LiveCaptureStage.closing =>
+          error is TimeoutException ? 'http_close_timeout' : 'http_close_error',
+        LiveCaptureStage.draining =>
+          error is TimeoutException ? 'ble_queue_timeout' : 'ble_queue_error',
+        LiveCaptureStage.taking => 'capture_not_issued',
+        LiveCaptureStage.waiting => 'photo_confirmation_incomplete',
+        LiveCaptureStage.reopening => 'http_reopen_failed',
+        LiveCaptureStage.firstImage => 'first_new_image_missing',
+        _ => 'capture_sequence_error',
+      };
       busy = false;
       abort('capture_sequence_error');
-      _stage(LiveCaptureStage.failed, reason: '$error');
+      _stage(LiveCaptureStage.failed, reason: '$error', diagnosticReason: code);
     }
   }
 
@@ -120,6 +140,10 @@ class LiveCapture {
     _generation++;
     busy = false;
     abort(reason);
-    _stage(LiveCaptureStage.cancelled, reason: reason);
+    _stage(
+      LiveCaptureStage.cancelled,
+      reason: reason,
+      diagnosticReason: reason,
+    );
   }
 }

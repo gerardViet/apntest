@@ -61,6 +61,27 @@ void main() {
   );
 
   test(
+    'research export has its own filename and preserves correlation',
+    () async {
+      final rows = <Map<String, Object?>>[
+        {'event': 'touch_down', 'attempt': 'session-1', 'elapsed_us': 12},
+      ];
+      final research = await exportJournal(directory, rows, research: true);
+      final public = await exportJournal(
+        directory,
+        rows.map(journalSummary).toList(),
+      );
+      expect(research.path, contains('/apntest-capture-research-'));
+      expect(public.path, contains('/pixii-ble-'));
+      expect(await File(research.path).readAsString(), contains('session-1'));
+      expect(
+        await File(public.path).readAsString(),
+        isNot(contains('session-1')),
+      );
+    },
+  );
+
+  test(
     'signale une écriture impossible et conserve l’export précédent',
     () async {
       final previous = await exportJournal(directory, [

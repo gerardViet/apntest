@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +22,39 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
     documents.deleteSync(recursive: true);
+  });
+
+  testWidgets('limits the local tolerance to the three requested actions', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            gestureSettings: const DeviceGestureSettings(touchSlop: 8),
+          ),
+          child: child!,
+        ),
+        home: const ProbeScreen(),
+      ),
+    );
+
+    double? slop(String label) => MediaQuery.gestureSettingsOf(
+      tester.element(find.text(label)),
+    ).touchSlop;
+    for (final label in ['Connecter', 'Ping', 'Déclencher depuis la visée']) {
+      expect(slop(label), 12, reason: label);
+    }
+    for (final label in ['Scanner', 'Déconnecter', 'Status', 'Déclencher']) {
+      expect(slop(label), 8, reason: label);
+    }
+    expect(
+      MediaQuery.gestureSettingsOf(
+        tester.element(find.byType(Scrollable).first),
+      ).touchSlop,
+      8,
+    );
+    await tester.pumpAndSettle();
   });
 
   testWidgets(
@@ -70,10 +104,7 @@ void main() {
         'connect_pressed',
         'selection_missing',
       ]);
-      expect(
-        events.map((event) => event['app']),
-        everyElement('APNTest'),
-      );
+      expect(events.map((event) => event['app']), everyElement('APNTest'));
       await tester.ensureVisible(find.text('Copier le résumé'));
       await tester.tap(find.text('Copier le résumé'));
       await tester.pumpAndSettle();

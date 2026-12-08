@@ -34,8 +34,9 @@ Map<String, Object?> journalSummary(Map<String, Object?> event) => {
 
 Future<JournalExport> exportJournal(
   Directory directory,
-  List<Map<String, Object?>> events,
-) async {
+  List<Map<String, Object?>> events, {
+  bool research = false,
+}) async {
   final content = encodeJournal(events);
   final bytes = utf8.encode(content);
   final eventCount = events.length;
@@ -68,7 +69,8 @@ Future<JournalExport> exportJournal(
         .where((part) => part.isNotEmpty)
         .last
         .substring('.pixii-export-'.length);
-    final path = '${directory.path}/pixii-ble-$stamp-$token.jsonl';
+    final prefix = research ? 'apntest-capture-research' : 'pixii-ble';
+    final path = '${directory.path}/$prefix-$stamp-$token.jsonl';
     if (await File(path).exists()) {
       throw FileSystemException('Le chemin d’export existe déjà', path);
     }
