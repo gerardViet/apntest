@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 
+import 'action_touch_tolerance.dart';
+import 'app_identity.dart';
 import 'continuous_meter.dart';
 import 'exposure.dart';
 import 'iso_pilot.dart';
@@ -26,7 +28,7 @@ class ProbeApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Pixii Studio',
+    title: appDisplayName,
     theme: ThemeData(colorSchemeSeed: const Color(0xff275c63)),
     home: const ProbeScreen(),
   );
@@ -188,7 +190,7 @@ class _ProbeScreenState extends State<ProbeScreen> with WidgetsBindingObserver {
     setState(() => _scanError = '$error');
   }
 
-  Future<void> _save({required bool copy}) async {
+  Future<void> _save({required bool copy, bool research = false}) async {
     if (!copy && _exporting) return;
     setState(() => _journalError = null);
     try {
@@ -198,10 +200,16 @@ class _ProbeScreenState extends State<ProbeScreen> with WidgetsBindingObserver {
       } else {
         setState(() => _exporting = true);
         try {
-          final result = await _probe.export();
-          if (mounted) setState(() => _lastExportPath = result.path);
+          final result = research
+              ? await _probe.exportCaptureDiagnostics()
+              : await _probe.export();
+          if (mounted && !research) {
+            setState(() => _lastExportPath = result.path);
+          }
           _message(
-            'Export vérifié · ${result.events} événement(s) · ${result.bytes} octets',
+            research
+                ? 'Journal de recherche privé exporté · ${result.events} événements'
+                : 'Export vérifié · ${result.events} événement(s) · ${result.bytes} octets',
           );
         } finally {
           if (mounted) setState(() => _exporting = false);
@@ -256,6 +264,16 @@ class _ProbeScreenState extends State<ProbeScreen> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  Widget _commandButton(ProbeCommand command) {
+    final button = FilledButton.tonal(
+      onPressed: () => _probe.enqueue(command),
+      child: Text(command.label),
+    );
+    return command == ProbeCommand.ping
+        ? ActionTouchTolerance(child: button)
+        : button;
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _probe,
@@ -266,7 +284,7 @@ class _ProbeScreenState extends State<ProbeScreen> with WidgetsBindingObserver {
       final canSend = _probe.canSendCommand;
       final iso = _probe.iso;
       return Scaffold(
-        appBar: AppBar(title: const Text('Pixii Studio')),
+        appBar: AppBar(title: const Text(appDisplayName)),
         body: SafeArea(
           child: CustomScrollView(
             controller: _scroll,
@@ -287,13 +305,15 @@ class _ProbeScreenState extends State<ProbeScreen> with WidgetsBindingObserver {
                               _scanning ? 'Scan en cours…' : 'Scanner',
                             ),
                           ),
-                          FilledButton(
-                            onPressed: canSelect
-                                ? () => _probe.connect(
-                                    _candidates[_selectionId]?.device,
-                                  )
-                                : null,
-                            child: const Text('Connecter'),
+                          ActionTouchTolerance(
+                            child: FilledButton(
+                              onPressed: canSelect
+                                  ? () => _probe.connect(
+                                      _candidates[_selectionId]?.device,
+                                    )
+                                  : null,
+                              child: const Text('Connecter'),
+                            ),
                           ),
                           OutlinedButton(
                             onPressed: _probe.device == null || _probe.working
@@ -349,10 +369,7 @@ class _ProbeScreenState extends State<ProbeScreen> with WidgetsBindingObserver {
                           for (final command in ProbeCommand.values)
                             if (command != ProbeCommand.fasthist &&
                                 command != ProbeCommand.capture)
-                              FilledButton.tonal(
-                                onPressed: () => _probe.enqueue(command),
-                                child: Text(command.label),
-                              ),
+                              _commandButton(command),
                         ],
                       ),
                       if (_probe.pending > 0)
@@ -602,6 +619,15 @@ class _ProbeScreenState extends State<ProbeScreen> with WidgetsBindingObserver {
                                 : () => _save(copy: true),
                             child: const Text('Copier le résumé'),
                           ),
+                          if (_probe.captureDiagnostics.enabled)
+                            OutlinedButton(
+                              onPressed: _exporting
+                                  ? null
+                                  : () => _save(copy: false, research: true),
+                              child: const Text(
+                                'Exporter le journal de recherche privé',
+                              ),
+                            ),
                           if (exportPath != null)
                             OutlinedButton(
                               onPressed: () => _copyExportPath(exportPath),

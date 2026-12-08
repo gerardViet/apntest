@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pixii_studio/probe.dart';
-import 'package:pixii_studio/live_view.dart';
-import 'package:pixii_studio/mjpeg_parser.dart';
+import 'package:apntest/probe.dart';
+import 'package:apntest/live_view.dart';
+import 'package:apntest/mjpeg_parser.dart';
 
 const jpeg = [255, 216, 12, 34, 255, 217];
 

@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pixii_studio/probe.dart';
-import 'package:pixii_studio/pixii_http.dart';
-import 'package:pixii_studio/protocol.dart';
+import 'package:apntest/probe.dart';
+import 'package:apntest/pixii_http.dart';
+import 'package:apntest/protocol.dart';
 
 const name = 'P1234567.DNG';
 const data = [73, 73, 42, 0, 8, 0, 0, 0, 1, 2, 3];

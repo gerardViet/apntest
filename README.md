@@ -1,8 +1,10 @@
-# Pixii Studio
+# APNTest
 
-Pixii Studio is an independent, community-driven camera companion for Pixii cameras. It aims to help keep these cameras useful over time by documenting how they communicate and giving owners and developers a shared base for maintaining camera workflows. That same work makes room for new photographic tools, from more flexible remote shooting to exposure assistance and faster DNG workflows.
+**Explore. Control. Capture.**
 
-Pixii Studio is neither affiliated with nor officially endorsed by the camera manufacturer. Developers and owners of any Pixii generation are welcome to contribute compatibility observations, documentation, tests, and ideas for photographic features. [Contributing](CONTRIBUTING.md)
+APNTest, formerly Pixii Studio, is an independent, community-driven camera companion for Pixii cameras. It aims to help keep these cameras useful over time by documenting how they communicate and giving owners and developers a shared base for maintaining camera workflows. That same work makes room for new photographic tools, from more flexible remote shooting to exposure assistance and faster DNG workflows.
+
+APNTest is neither affiliated with nor officially endorsed by the camera manufacturer. Developers and owners of any Pixii generation are welcome to contribute compatibility observations, documentation, tests, and ideas for photographic features. [Contributing](CONTRIBUTING.md)
 
 ## User guides
 
@@ -24,6 +26,8 @@ iOS, compatibility across other camera generations, expanded photographic contro
 
 ## Local development
 
+APNTest uses the Android application ID `dev.apntest.app`. Earlier builds used `dev.pixiistudio.app`. Android can install both packages side by side. APNTest requests its own runtime permissions and has separate private storage for settings, logs and downloaded DNG files. Existing private data stays with the earlier package.
+
 Install Flutter with Dart 3.9.2 or newer and configure the Android SDK and Java. From this directory:
 
 ```sh
@@ -34,7 +38,7 @@ flutter test
 flutter build apk --debug
 ```
 
-Tests use synthetic data and mocked BLE or loopback HTTP. For a separately authorized camera session, keep the phone and camera on a trusted local network. The camera media interface uses cleartext HTTP. [Security](SECURITY.md)
+Detailed research instrumentation is disabled by default. The user guides describe the filtered diagnostic summary and how to review it before sharing. Tests use synthetic inputs, anonymized relative touch traces, mocked BLE or loopback HTTP. For a separately authorized camera session, keep the phone and camera on a trusted local network. The camera media interface uses cleartext HTTP. [Security](SECURITY.md)
 
 ## Technical documentation
 

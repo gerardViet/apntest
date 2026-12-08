@@ -1,7 +1,7 @@
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pixii_studio/probe.dart';
-import 'package:pixii_studio/scan_candidate.dart';
+import 'package:apntest/probe.dart';
+import 'package:apntest/scan_candidate.dart';
 
 ScanResult announcement(
   BluetoothDevice device,

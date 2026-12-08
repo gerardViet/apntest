@@ -1,8 +1,8 @@
-# Pixii Studio 0.1.0 user guide
+# APNTest 0.1.0 user guide
 
 [Lire en français](user-guide-fr.md)
 
-Pixii Studio is an independent camera companion for Android. It lets you adjust exposure settings, frame a shot, release the shutter remotely and download the resulting DNG over a local network. Version 0.1.0 is experimental. Pixii Studio is neither affiliated with nor endorsed by the camera manufacturer.
+APNTest, formerly Pixii Studio, is an independent camera companion for Android. It lets you adjust exposure settings, frame a shot, release the shutter remotely and download the resulting DNG over a local network. Version 0.1.0 is experimental. APNTest is neither affiliated with nor endorsed by the camera manufacturer.
 
 The reference setup is a **Pixii Max A3410 running 9.10.16/devel** with an **Android Motorola Moto G06**. The steps below describe what was observed on that setup. Other Pixii models, firmware versions and iOS remain unverified. The current app interface is mostly in French. This guide uses the labels shown on screen.
 
@@ -17,13 +17,13 @@ There is no public APK for this version. To build and install a debug APK, have 
 Clone the public repository and build from its `app/` directory.
 
 ```sh
-git clone https://github.com/gerardViet/pixii-studio.git
-cd pixii-studio/app
+git clone https://github.com/gerardViet/apntest.git
+cd apntest/app
 flutter pub get --enforce-lockfile
 flutter build apk --debug --no-pub
 ```
 
-On your phone, enable USB debugging in Android developer options. Connect it to the computer with a USB data cable, unlock it and accept the debugging prompt for your computer. With Android platform-tools installed, run the following from the same `app/` directory, then open **Pixii Studio** on the phone:
+On your phone, enable USB debugging in Android developer options. Connect it to the computer with a USB data cable, unlock it and accept the debugging prompt for your computer. With Android platform-tools installed, run the following from the same `app/` directory, then open **APNTest** on the phone:
 
 ```sh
 adb devices
@@ -32,11 +32,13 @@ adb install build/app/outputs/flutter-apk/app-debug.apk
 
 Check that `adb devices` lists the phone as `device` before installing. [Android build instructions](https://docs.flutter.dev/deployment/android)
 
-<img src="images/user-guide/01-accueil.png" alt="Pixii Studio home screen with Scanner, Connecter and Déconnecter." width="480">
+APNTest uses Android application ID `dev.apntest.app`. Older Pixii Studio builds use `dev.pixiistudio.app`. The two apps can coexist. APNTest requests its own permissions and has separate private storage. Existing settings, logs and DNG files stay in the older app’s storage.
+
+<img src="images/user-guide/01-accueil.png" alt="APNTest home screen with Scanner, Connecter and Déconnecter." width="480">
 
 Turn on Bluetooth. When you tap **Scanner** (Scan), allow access to nearby devices if Android asks. On Android 11 or earlier, scanning may require location permission. The wording of the prompt depends on your Android version and language. [Android Bluetooth permissions](https://developer.android.com/develop/connectivity/bluetooth/bt-permissions)
 
-<img src="images/user-guide/02-autorisation-bluetooth.png" alt="Android&#x27;s nearby-device permission prompt for Pixii Studio." width="480">
+<img src="images/user-guide/02-autorisation-bluetooth.png" alt="Android&#x27;s nearby-device permission prompt for APNTest." width="480">
 
 ## Connect the camera
 
@@ -83,21 +85,21 @@ Under **Live View HTTP**, select **Normal** and tap **Démarrer le Live View** (
 
 ## Take a photo remotely
 
-In **Prise de vue**, choose an **Attente photo** value, for example **Attente photo 30 s**, and tap **Déclencher** (Take photo). If the experimental continuous meter is active, stop it first. The wait setting controls how long the app waits for the photo name. Shutter speed is set separately. After **ACK · reçu**, look for **Nom reçu · corrélation temporelle** and a DNG name. The name is the app’s confirmation that a photo was reported for the shot. An ACK alone only confirms a command response.
+In **Prise de vue**, choose an **Attente photo** value, for example **Attente photo 30 s**, and tap **Déclencher** (Take photo). If the experimental continuous meter is active, stop it first. The wait setting controls how long the app waits for the photo name. Shutter speed is set separately. After **ACK · reçu**, look for **Nom reçu · corrélation temporelle** and a DNG name. The name is the app’s confirmation that a photo was reported for the shot. The ATT response confirms the Bluetooth write. The ACK is an application-level acknowledgement. The DNG name confirms the shot in APNTest.
 
 <img src="images/user-guide/11-declenchement.png" alt="Prise de vue showing the ACK and the arrival of a new photo name." width="480">
 
 ### Shoot from Live View
 
-While Live View is running, **Déclencher** (Take photo) in **Prise de vue** is disabled. With fresh images in **Normal**, tap **Déclencher depuis la visée** (Take photo from Live View). Pixii Studio closes the video stream for the shot, waits for confirmation and attempts to reopen the stream within the remaining session time. Check **Dernière photo confirmée**, **Prise et reprise terminées** and **Image récente**. In the reference test, the JPEG count increased after reopening, confirming that new frames arrived. The resumed preview shows the live scene. The captured photograph is stored separately as a DNG. If the session has ended, start a new Live View manually. **Annuler la prise en cours** (Cancel current shot) cancels the app’s sequence; a shutter command already sent may still take effect.
+While Live View is running, **Déclencher** (Take photo) in **Prise de vue** is disabled. With fresh images in **Normal**, tap **Déclencher depuis la visée** (Take photo from Live View). APNTest closes the video stream for the shot, waits for confirmation and attempts to reopen the stream within the remaining session time. Check **Dernière photo confirmée**, **Prise et reprise terminées** and **Image récente**. In the reference test, the JPEG count increased after reopening, confirming that new frames arrived. The resumed preview shows the live scene and can freeze again while HTTP stays connected. The captured photograph is stored separately as a DNG. If the session has ended, start a new Live View manually. **Annuler la prise en cours** (Cancel current shot) cancels the app’s sequence; a shutter command already sent may still take effect.
 
 <img src="images/user-guide/11b-declenchement-live-view.png" alt="Normal Live View has resumed after a confirmed shot and is receiving fresh frames." width="480">
 
 ## Verify and download the last photo
 
 1. With the new DNG name visible and HTTP working, tap **Vérifier dans la galerie** (Check gallery). Check that the result names the same DNG and says **est présent dans la galerie**. The app looks for the name among three recent entries. This screen does not browse photos or show thumbnails.
-2. Stop Live View if it is active, then tap **Télécharger le DNG** (Download DNG). During transfer, **Annuler le téléchargement** (Cancel download) is available. Wait for **Téléchargement terminé · taille et en-tête contrôlés**. The app shows the byte count, path and SHA-256 fingerprint. The reference download matched the reported transfer size and passed the TIFF/DNG header and local fingerprint checks. Opening that DNG in photo software still needs to be verified.
-3. The file is stored in Pixii Studio’s private app space. This version has no button to share a DNG or save it to a folder you choose.
+2. Stop Live View if it is active, then tap **Télécharger le DNG** (Download DNG). During transfer, **Annuler le téléchargement** (Cancel download) is available. Wait for **Téléchargement terminé · taille et en-tête contrôlés**. The app shows the byte count, path and SHA-256 fingerprint. The reference download matched the reported transfer size and passed the TIFF/DNG header and local fingerprint checks. The copy transferred to the Mac opened in the photo software used for the test.
+3. The file is stored in APNTest’s private app space. This version has no button to share a DNG or save it to a folder you choose.
 
 <img src="images/user-guide/12a-verification-galerie.png" alt="Galerie result confirms that the last shot&#x27;s DNG is present." width="480">
 
@@ -106,6 +108,8 @@ While Live View is running, **Déclencher** (Take photo) in **Prise de vue** is 
 ## Export a diagnostic summary
 
 In **Journal**, tap **Exporter le résumé** (Export summary) to save a filtered JSONL file in the app’s private space, or **Copier le résumé** (Copy summary) to put the summary on the clipboard. **Copier le chemin** (Copy path) copies the saved file’s path. The summary records event types, relative times, message lengths and, where applicable, protocol identifiers useful for troubleshooting.
+
+The private research export is available in builds that explicitly enable instrumentation. Instrumentation is disabled by default. Keep research exports in private storage.
 
 **Review the entire summary line by line before sharing**, including field values. If you copied it, paste it into a private draft first and review it there. Avoid sharing the raw on-screen journal or an unreviewed screenshot. Remove any personal or identifying details, including device identifiers, network addresses, photo names, timestamps and local paths.
 
@@ -141,4 +145,4 @@ In **Journal**, tap **Exporter le résumé** (Export summary) to save a filtered
 
 ## Project and support
 
-See planned work in the roadmap. Use Issues to report a reproducible problem and Discussions for questions or ideas when that forum is available. Review diagnostic material before sharing it publicly. [Roadmap](https://github.com/gerardViet/pixii-studio/blob/main/ROADMAP.md) · [Issues](https://github.com/gerardViet/pixii-studio/issues) · [Discussions](https://github.com/gerardViet/pixii-studio/discussions)
+See planned work in the roadmap. Use Issues to report a reproducible problem and Discussions for questions or ideas when that forum is available. Review diagnostic material before sharing it publicly. [Roadmap](https://github.com/gerardViet/apntest/blob/main/ROADMAP.md) · [Issues](https://github.com/gerardViet/apntest/issues) · [Discussions](https://github.com/gerardViet/apntest/discussions)
